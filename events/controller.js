@@ -5,37 +5,54 @@ export class WindowController {
   constructor() {
     this.id = Math.random();
     this.isMaster = false;
-    this.others = {};
+    window.addEventListener("pageshow", this);
+    this.start();
+  }
 
+  start() {
+    this.others = {};
     window.addEventListener("storage", this);
-    window.addEventListener("unload", this);
+    window.addEventListener("pagehide", this);
 
     this.broadcast("hello");
 
     // schedule initial check
-    setTimeout(this.check.bind(this), 500);
+    this._checkTimeout = setTimeout(this.check.bind(this), 500);
 
     this._checkInterval = setInterval(this.check.bind(this), 9000);
     this._pingInterval = setInterval(this.sendPing.bind(this), 17000);
   }
 
   destroy() {
+    clearTimeout(this._checkTimeout);
     clearInterval(this._pingInterval);
     clearInterval(this._checkInterval);
 
     window.removeEventListener("storage", this);
-    window.removeEventListener("unload", this);
+    window.removeEventListener("pagehide", this);
 
     this.broadcast("bye");
+
+    if (this.isMaster) {
+      this.isMaster = false;
+      this.masterDidChange();
+    }
   }
 
   handleEvent(event) {
-    if (event.type === "unload") {
+    if (event.type === "pagehide") {
       this.destroy();
       return;
     }
 
-    if (event.type === "broadcast") {
+    if (event.type === "pageshow") {
+      if (event.persisted) {
+        this.start();
+      }
+      return;
+    }
+
+    if (event.key === "broadcast") {
       try {
         const data = JSON.parse(event.newValue);
 
