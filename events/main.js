@@ -15,7 +15,10 @@ import CTFd from "../main";
 
 const events = {
   init: (root, eventSounds) => {
-    events.source = new EventSource(root + "/events");
+    events.root = root;
+    if (events.controller.isMaster) {
+      events.connect();
+    }
     for (let i = 0; i < eventSounds.length; i++) {
       eventSounds[i] = `${root}${eventSounds[i]}`;
     }
@@ -36,9 +39,14 @@ const events = {
     });
   },
   controller: new WindowController(),
+  root: null,
   source: null,
   howl: null,
   connect: () => {
+    if (events.source || events.root === null) {
+      return;
+    }
+    events.source = new EventSource(events.root + "/events");
     events.source.addEventListener(
       "notification",
       function (event) {
@@ -66,6 +74,7 @@ const events = {
   disconnect: () => {
     if (events.source) {
       events.source.close();
+      events.source = null;
     }
   },
   render: data => {
